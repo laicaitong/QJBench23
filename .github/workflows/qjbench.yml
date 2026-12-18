@@ -1,0 +1,71 @@
+name: Build QJ Bench 23
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/qjbench.yml'
+      - 'QJBench23-iOS-25-30.zip'
+permissions:
+  contents: read
+concurrency:
+  group: qjbench23-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    name: iPhone release
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify and extract source
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '362fd6c9510068acb235e640bd82a3ecfa3dd0dcd6c6aedc28e9cb37908ff573  QJBench23-iOS-25-30.zip' | shasum -a 256 -c -
+          unzip -q QJBench23-iOS-25-30.zip -d "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source/QJBench23"
+          test ! -e App/BundledIdentity
+          test -s App/Assets.xcassets/QJBench.dataset/qj.bin
+          python3 Tools/verify_legacy62.py
+      - name: Check display profile and build iOS Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/source/QJBench23"
+          xcodebuild -version
+          bash Tools/test_zeeho_seplus.sh
+          xcodebuild -quiet -project TDSCarKit.xcodeproj -scheme TDSCarKit \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO build
+      - name: Check binaries and package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/dist"
+          mkdir -p "$work/Payload" "$GITHUB_WORKSPACE/out"
+          app="$work/Payload/TDSCarKit.app"
+          ditto "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/TDSCarKit.app" "$app"
+          test -s "$app/Assets.car"
+          test ! -e "$app/embedded.mobileprovision"
+          test ! -e "$app/BundledIdentity"
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = 'QJ Bench 23'
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = 'local.qjbench.sai600.year23'
+          xcrun lipo "$app/TDSCarKit" -verify_arch arm64
+          xcrun lipo "$app/PlugIns/ProjectionWidget.appex/ProjectionWidget" -verify_arch arm64
+          cd "$work"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/out/QJBench23-unsigned.ipa" Payload
+          cd "$GITHUB_WORKSPACE/out"
+          unzip -tq QJBench23-unsigned.ipa
+          shasum -a 256 QJBench23-unsigned.ipa | tee SHA256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: QJBench23-iOS-unsigned
+          path: out/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
