@@ -1,6 +1,14 @@
 name: Build QJ Bench 23
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Standard macOS 26 host for building the arm64 iOS app
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-26
   push:
     branches: [main, master]
     paths:
@@ -9,13 +17,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: qjbench23-${{ github.ref }}
+  group: qjbench23-${{ github.ref }}-${{ inputs.runner == 'macos-26' && 'arm' || 'intel' }}
   cancel-in-progress: true
 jobs:
   ios:
     name: iPhone release
     if: github.event.repository.visibility == 'public'
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner == 'macos-26' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
