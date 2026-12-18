@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo '362fd6c9510068acb235e640bd82a3ecfa3dd0dcd6c6aedc28e9cb37908ff573  QJBench23-iOS-25-30.zip' | shasum -a 256 -c -
+          echo 'be95f37d60510f1b6765bb6caab60033289975cc68ee5a2b451346306e15a392  QJBench23-iOS-25-30.zip' | shasum -a 256 -c -
           unzip -q QJBench23-iOS-25-30.zip -d "$RUNNER_TEMP/source"
           cd "$RUNNER_TEMP/source/QJBench23"
           test ! -e App/BundledIdentity
