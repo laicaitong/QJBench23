@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo 'be95f37d60510f1b6765bb6caab60033289975cc68ee5a2b451346306e15a392  QJBench23-iOS-25-30.zip' | shasum -a 256 -c -
+          echo '8227f4fdd5fce6f2fa8f79045ea5159c6ceea897a3d6878013a5803d9f4a0ae3  QJBench23-iOS-25-30.zip' | shasum -a 256 -c -
           unzip -q QJBench23-iOS-25-30.zip -d "$RUNNER_TEMP/source"
           cd "$RUNNER_TEMP/source/QJBench23"
           test ! -e App/BundledIdentity
@@ -45,6 +45,8 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/source/QJBench23"
           xcodebuild -version
+          python3 Tools/generate_project.py
+          swift test
           bash Tools/test_zeeho_seplus.sh
           xcodebuild -quiet -project TDSCarKit.xcodeproj -scheme TDSCarKit \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
@@ -77,3 +79,4 @@ jobs:
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
+
